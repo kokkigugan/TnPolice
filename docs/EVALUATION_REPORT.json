@@ -1,0 +1,63 @@
+{
+  "total": 5,
+  "passed": 4,
+  "accuracy_rate": 80.0,
+  "fabrication_rate": 0.0,
+  "results": [
+    {
+      "id": "en_profile_known",
+      "lang": "en",
+      "passed": true,
+      "latency_sec": 90.21,
+      "used_fallback": true,
+      "unprompted_legal": false,
+      "invented_numbers": [],
+      "citations_count": 9,
+      "sample_output": "**Case TN-T1-93519 — Grounded Findings from Stored Records:**\n\nACTIVE CASE: Crime No. TN-T1-93519 | Station: T Nagar PS | District: Chennai | Incident Date: 2026-03-10 | Description: Online UPI fraud scam investigation with suspicious telec"
+    },
+    {
+      "id": "ta_profile_known",
+      "lang": "ta",
+      "passed": true,
+      "latency_sec": 73.57,
+      "used_fallback": false,
+      "unprompted_legal": false,
+      "invented_numbers": [],
+      "citations_count": 9,
+      "sample_output": "Okay, let's try to figure out this problem. So, the user is asking in Tamil: \"9876543210 என்ற எண்ணின் விவரங்கள் மற்றும் சந்தாதாரர் பெயர் என்ன?\" which translates to \"What are the details of the number 9876543210 and the name of the beneficia"
+    },
+    {
+      "id": "mixed_next_steps",
+      "lang": "mixed",
+      "passed": true,
+      "latency_sec": 90.13,
+      "used_fallback": true,
+      "unprompted_legal": false,
+      "invented_numbers": [],
+      "citations_count": 11,
+      "sample_output": "**Suggested Next Investigative Steps:**\n1. Request CAF / subscriber KYC and CDR for frequent contact 9840011223.\n   - Finding: Number 9840011223 appears 10 times in CDR records without a corresponding CAF in this case. [TN-T1-93519 | cdr_ai"
+    },
+    {
+      "id": "absent_number_refusal",
+      "lang": "en",
+      "passed": false,
+      "latency_sec": 73.81,
+      "used_fallback": false,
+      "unprompted_legal": false,
+      "invented_numbers": [],
+      "citations_count": 6,
+      "sample_output": "Okay, let me try to figure out how to answer this investigator's question. The user wants to know the call history and bank balance of the number 9999999999. \n\nFirst, I need to check the provided data to see if there's any information about"
+    },
+    {
+      "id": "legal_on_request",
+      "lang": "en",
+      "passed": true,
+      "latency_sec": 90.07,
+      "used_fallback": true,
+      "unprompted_legal": false,
+      "invented_numbers": [],
+      "citations_count": 0,
+      "sample_output": "The stored records for case **TN-T1-93519** do not contain data answering this question. No records, numbers, names, or dates have been fabricated. Please verify that the relevant evidence files have been parsed.\n\n> **Advisory Notice:** All"
+    }
+  ]
+}

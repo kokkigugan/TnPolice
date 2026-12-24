@@ -1,0 +1,312 @@
+{
+  "schema_version": "1.0",
+  "anonymised": true,
+  "generated_at": "2026-12-24T06:25:24.793235+00:00",
+  "case_metadata": {
+    "case_ref": "[CASE_0067]",
+    "district": "[DISTRICT_REDACTED]",
+    "station": "[STATION_REDACTED]",
+    "incident_date": "2026-03-10",
+    "description": "Online UPI fraud scam investigation with suspicious telecom calls and bank layering."
+  },
+  "cdr_records": [
+    {
+      "calling_number": "[PHONE_0001]",
+      "called_number": "[PHONE_0002]",
+      "call_datetime": "2026-03-10T02:15:00+00:00",
+      "duration_seconds": 145,
+      "call_type": "OUT",
+      "imei": "[IMEI_0001]",
+      "imsi": "[IMSI_0001]",
+      "tower_location": "[LOCATION_REDACTED]"
+    },
+    {
+      "calling_number": "[PHONE_0001]",
+      "called_number": "[PHONE_0002]",
+      "call_datetime": "2026-03-10T02:42:00+00:00",
+      "duration_seconds": 210,
+      "call_type": "OUT",
+      "imei": "[IMEI_0001]",
+      "imsi": "[IMSI_0001]",
+      "tower_location": "[LOCATION_REDACTED]"
+    },
+    {
+      "calling_number": "[PHONE_0002]",
+      "called_number": "[PHONE_0001]",
+      "call_datetime": "2026-03-10T03:10:00+00:00",
+      "duration_seconds": 60,
+      "call_type": "IN",
+      "imei": "[IMEI_0001]",
+      "imsi": "[IMSI_0001]",
+      "tower_location": "[LOCATION_REDACTED]"
+    },
+    {
+      "calling_number": "[PHONE_0001]",
+      "called_number": "[PHONE_0003]",
+      "call_datetime": "2026-03-10T10:05:00+00:00",
+      "duration_seconds": 95,
+      "call_type": "CALL_FORWARD",
+      "imei": "[IMEI_0001]",
+      "imsi": "[IMSI_0001]",
+      "tower_location": "[LOCATION_REDACTED]"
+    },
+    {
+      "calling_number": "[PHONE_0001]",
+      "called_number": "[PHONE_0002]",
+      "call_datetime": "2026-03-11T09:30:00+00:00",
+      "duration_seconds": 300,
+      "call_type": "OUT",
+      "imei": "[IMEI_0001]",
+      "imsi": "[IMSI_0001]",
+      "tower_location": "[LOCATION_REDACTED]"
+    },
+    {
+      "calling_number": "[PHONE_0001]",
+      "called_number": "[PHONE_0002]",
+      "call_datetime": "2026-03-12T09:00:00+00:00",
+      "duration_seconds": 60,
+      "call_type": "OUT",
+      "imei": "[IMEI_0001]",
+      "imsi": "[IMSI_0001]",
+      "tower_location": "[LOCATION_REDACTED]"
+    },
+    {
+      "calling_number": "[PHONE_0001]",
+      "called_number": "[PHONE_0004]",
+      "call_datetime": "2026-03-12T10:04:00+00:00",
+      "duration_seconds": 70,
+      "call_type": "OUT",
+      "imei": "[IMEI_0001]",
+      "imsi": "[IMSI_0001]",
+      "tower_location": "[LOCATION_REDACTED]"
+    },
+    {
+      "calling_number": "[PHONE_0001]",
+      "called_number": "[PHONE_0002]",
+      "call_datetime": "2026-03-12T11:08:00+00:00",
+      "duration_seconds": 80,
+      "call_type": "OUT",
+      "imei": "[IMEI_0001]",
+      "imsi": "[IMSI_0001]",
+      "tower_location": "[LOCATION_REDACTED]"
+    },
+    {
+      "calling_number": "[PHONE_0001]",
+      "called_number": "[PHONE_0004]",
+      "call_datetime": "2026-03-12T12:12:00+00:00",
+      "duration_seconds": 90,
+      "call_type": "OUT",
+      "imei": "[IMEI_0001]",
+      "imsi": "[IMSI_0001]",
+      "tower_location": "[LOCATION_REDACTED]"
+    },
+    {
+      "calling_number": "[PHONE_0001]",
+      "called_number": "[PHONE_0002]",
+      "call_datetime": "2026-03-12T13:16:00+00:00",
+      "duration_seconds": 100,
+      "call_type": "OUT",
+      "imei": "[IMEI_0001]",
+      "imsi": "[IMSI_0001]",
+      "tower_location": "[LOCATION_REDACTED]"
+    },
+    {
+      "calling_number": "[PHONE_0001]",
+      "called_number": "[PHONE_0004]",
+      "call_datetime": "2026-03-12T14:20:00+00:00",
+      "duration_seconds": 110,
+      "call_type": "OUT",
+      "imei": "[IMEI_0001]",
+      "imsi": "[IMSI_0001]",
+      "tower_location": "[LOCATION_REDACTED]"
+    },
+    {
+      "calling_number": "[PHONE_0001]",
+      "called_number": "[PHONE_0002]",
+      "call_datetime": "2026-03-12T15:24:00+00:00",
+      "duration_seconds": 120,
+      "call_type": "OUT",
+      "imei": "[IMEI_0001]",
+      "imsi": "[IMSI_0001]",
+      "tower_location": "[LOCATION_REDACTED]"
+    },
+    {
+      "calling_number": "[PHONE_0001]",
+      "called_number": "[PHONE_0004]",
+      "call_datetime": "2026-03-12T16:28:00+00:00",
+      "duration_seconds": 130,
+      "call_type": "OUT",
+      "imei": "[IMEI_0001]",
+      "imsi": "[IMSI_0001]",
+      "tower_location": "[LOCATION_REDACTED]"
+    },
+    {
+      "calling_number": "[PHONE_0001]",
+      "called_number": "[PHONE_0002]",
+      "call_datetime": "2026-03-12T17:32:00+00:00",
+      "duration_seconds": 140,
+      "call_type": "OUT",
+      "imei": "[IMEI_0001]",
+      "imsi": "[IMSI_0001]",
+      "tower_location": "[LOCATION_REDACTED]"
+    },
+    {
+      "calling_number": "[PHONE_0001]",
+      "called_number": "[PHONE_0004]",
+      "call_datetime": "2026-03-12T18:36:00+00:00",
+      "duration_seconds": 150,
+      "call_type": "OUT",
+      "imei": "[IMEI_0001]",
+      "imsi": "[IMSI_0001]",
+      "tower_location": "[LOCATION_REDACTED]"
+    },
+    {
+      "calling_number": "[PHONE_0001]",
+      "called_number": "[PHONE_0002]",
+      "call_datetime": "2026-03-12T09:40:00+00:00",
+      "duration_seconds": 160,
+      "call_type": "OUT",
+      "imei": "[IMEI_0001]",
+      "imsi": "[IMSI_0001]",
+      "tower_location": "[LOCATION_REDACTED]"
+    },
+    {
+      "calling_number": "[PHONE_0001]",
+      "called_number": "[PHONE_0004]",
+      "call_datetime": "2026-03-12T10:44:00+00:00",
+      "duration_seconds": 170,
+      "call_type": "OUT",
+      "imei": "[IMEI_0001]",
+      "imsi": "[IMSI_0001]",
+      "tower_location": "[LOCATION_REDACTED]"
+    }
+  ],
+  "ipdr_records": [
+    {
+      "phone_number": "[PHONE_0001]",
+      "source_ip": "[IP_0001]",
+      "source_port": "51234",
+      "destination_ip": "[IP_0002]",
+      "destination_port": "443",
+      "public_ip": "[IP_0003]",
+      "session_start": "2026-03-10T02:18:00+00:00",
+      "session_end": "2026-03-10T02:45:00+00:00",
+      "data_volume_bytes": 5242880
+    },
+    {
+      "phone_number": "[PHONE_0001]",
+      "source_ip": "[IP_0001]",
+      "source_port": "51280",
+      "destination_ip": "[IP_0004]",
+      "destination_port": "443",
+      "public_ip": "[IP_0003]",
+      "session_start": "2026-03-12T10:15:00+00:00",
+      "session_end": "2026-03-12T10:40:00+00:00",
+      "data_volume_bytes": 9830400
+    }
+  ],
+  "caf_records": [
+    {
+      "phone_number": "[PHONE_0003]",
+      "subscriber_name": "[NAME_0001]",
+      "father_spouse_name": "[NAME_0002]",
+      "dob": "[DOB_REDACTED]",
+      "address": "[ADDRESS_0001]",
+      "id_type": "Aadhaar",
+      "id_number": "[ID_NUMBER_0001]",
+      "imei_at_activation": "[IMEI_0002]",
+      "operator": "Jio",
+      "circle": "Tamil Nadu"
+    },
+    {
+      "phone_number": "[PHONE_0001]",
+      "subscriber_name": "[NAME_0003]",
+      "father_spouse_name": "[NAME_0004]",
+      "dob": "[DOB_REDACTED]",
+      "address": "[ADDRESS_0002]",
+      "id_type": "Aadhaar",
+      "id_number": "[ID_NUMBER_0002]",
+      "imei_at_activation": "[IMEI_0001]",
+      "operator": "Airtel",
+      "circle": "Tamil Nadu"
+    }
+  ],
+  "bank_transactions": [
+    {
+      "bank_name": "SBI",
+      "account_number": "[BANK_ACCOUNT_0001]",
+      "txn_datetime": "2026-03-12T09:12:00+00:00",
+      "narration": "UPI/CR/[PHONE_0001]/REF11223344",
+      "debit": 0.0,
+      "credit": 50000.0,
+      "mode": "UPI",
+      "counterparty": "[NAME_0005]",
+      "upi_reference": "[ID_NUMBER_0003]"
+    },
+    {
+      "bank_name": "SBI",
+      "account_number": "[BANK_ACCOUNT_0001]",
+      "txn_datetime": "2026-03-12T09:28:00+00:00",
+      "narration": "IMPS/DR/Mule Acct Transfer/REF55667788",
+      "debit": 45000.0,
+      "credit": 0.0,
+      "mode": "IMPS",
+      "counterparty": "[NAME_0006]",
+      "upi_reference": "[ID_NUMBER_0004]"
+    },
+    {
+      "bank_name": "SBI",
+      "account_number": "[BANK_ACCOUNT_0001]",
+      "txn_datetime": "2026-03-12T11:05:00+00:00",
+      "narration": "UPI/CR/[PHONE_0002]/REF99001122",
+      "debit": 0.0,
+      "credit": 20000.0,
+      "mode": "UPI",
+      "counterparty": "[NAME_0007]",
+      "upi_reference": "[ID_NUMBER_0005]"
+    }
+  ],
+  "chat_interactions": [
+    {
+      "role": "user",
+      "language": "mixed",
+      "content": "What next?"
+    },
+    {
+      "role": "assistant",
+      "language": "mixed",
+      "content": "**Suggested Next Investigative Steps:**\n1. Request CAF / subscriber KYC and CDR for frequent contact [PHONE_0002].\n   - Finding: Number [PHONE_0002] appears 10 times in CDR records without a corresponding CAF in this case. [TN-T1-93519 | cdr_airtel_meta.csv | Row 5] [TN-T1-93519 | cdr_airtel_meta.csv | Row 6]\n2. Request CAF / subscriber KYC and CDR for frequent contact [PHONE_0004].\n   - Finding: Number [PHONE_0004] appears 6 times in CDR records without a corresponding CAF in this case. [TN-T1-93519 | cdr_airtel_meta.csv | Row 12] [TN-T1-93519 | cdr_airtel_meta.csv | Row 22]\n3. Physically verify CAF address for [NAME_0001]: [ADDRESS_0001].\n   - Finding: Subscriber address is present in CAF record and requires field verification. [TN-T1-93519 | caf_doc.pdf | Page 1]\n4. Send bank notice to trace beneficiary account(s) receiving rapid outflow after credit.\n   - Finding: Rapid credit (₹50,000.00) followed by debit (₹45,000.00) within 16.0 minutes. [TN-T1-93519 | sbi_statement.csv | Row 4] [TN-T1-93519 | sbi_statement.csv | Row 5]\n5. Run/review local OCR for 'scanned_receipt.png' before relying on its contents.\n   - Finding: File status is 'needs_ocr': Image file lacks text layer — needs OCR (FR-6.1) [TN-T1-93519 | scanned_receipt.png | File inventory]\n6. Coordinate investigation with linked case TN-T2-93230 regarding shared BANK_ACCOUNT ([BANK_ACCOUNT_0001]).\n   - Finding: Shared BANK_ACCOUNT '[BANK_ACCOUNT_0001]' appears in both cases. [TN-T1-93519 | sbi_statement.csv (Row 4)] [TN-T2-93230 | hdfc_statement.csv (Row 4)]\n7. Coordinate investigation with linked case TN-T1-93421 regarding shared BANK_ACCOUNT ([BANK_ACCOUNT_0001]).\n   - Finding: Shared BANK_ACCOUNT '[BANK_ACCOUNT_0001]' appears in both cases. [TN-T1-93519 | sbi_statement.csv (Row 4)] [TN-T1-93421 | sbi_statement.csv (Row 4)]"
+    },
+    {
+      "role": "user",
+      "language": "en",
+      "content": "What BNS and IT Act legal sections apply?"
+    },
+    {
+      "role": "assistant",
+      "language": "en",
+      "content": "The stored records for case **TN-T1-93519** do not contain data answering this question. No records, numbers, names, or dates have been fabricated. Please verify that the relevant evidence files have been parsed.\n\n> **Advisory Notice:** All legal suggestions above are advisory only and subject to verification by the Legal Cell."
+    },
+    {
+      "role": "user",
+      "language": "en",
+      "content": "Profile of [PHONE_0005]"
+    },
+    {
+      "role": "assistant",
+      "language": "en",
+      "content": "The stored records for case **TN-T1-93519** do not contain data answering this question. No records, numbers, names, or dates have been fabricated. Please verify that the relevant evidence files have been parsed."
+    }
+  ],
+  "redaction_summary": {
+    "PHONE": 5,
+    "IMEI": 2,
+    "BANK_ACCOUNT": 1,
+    "NAME": 7,
+    "ADDRESS": 2,
+    "ID_NUMBER": 5,
+    "EMAIL": 0,
+    "IP": 4,
+    "IMSI": 1
+  }
+}

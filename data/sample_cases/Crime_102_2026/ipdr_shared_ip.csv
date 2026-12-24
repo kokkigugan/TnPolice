@@ -1,0 +1,2 @@
+MSISDN,Source IP,Source Port,Destination IP,Destination Port,Session Start,Session End,Data Volume Bytes,Public IP,NAT Port
+9600112233,10.55.12.8,52010,142.250.183.78,443,2026-03-14 23:50:00,2026-03-15 00:10:00,2048000,103.24.55.10,41005
