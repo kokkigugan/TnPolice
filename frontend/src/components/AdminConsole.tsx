@@ -13,9 +13,11 @@ interface Props {
 }
 
 export default function AdminConsole({ lang, user, onToggleLang, onLock, onLogout }: Props) {
-  const [tab, setTab] = useState<"users" | "audit" | "anon" | "models" | "settings">("users");
+  const [tab, setTab] = useState<"users" | "audit" | "anon" | "models" | "settings" | "db">("users");
   const [users, setUsers] = useState<any[]>([]);
   const [audit, setAudit] = useState<any[]>([]);
+  const [chainRes, setChainRes] = useState<any>(null);
+  const [dbHealth, setDbHealth] = useState<any>(null);
   const [casesSummary, setCasesSummary] = useState<any>({ cases: [], exports: [] });
   const [modelsData, setModelsData] = useState<any>({ models: [], min_hardware_spec: {} });
   const [settings, setSettings] = useState<any>({});
@@ -43,6 +45,9 @@ export default function AdminConsole({ lang, user, onToggleLang, onLock, onLogou
     } else if (tab === "settings") {
       const r = await apiFetch("/api/admin/settings");
       setSettings(r.settings || {});
+    } else if (tab === "db") {
+      const r = await apiFetch("/api/admin/db-health");
+      setDbHealth(r);
     }
   }
 
@@ -74,6 +79,7 @@ export default function AdminConsole({ lang, user, onToggleLang, onLock, onLogou
         <button className={`tab-btn ${tab === "anon" ? "active" : ""}`} onClick={() => setTab("anon")}><EyeOff size={14} /> {tr(lang, "adminAnonymise")}</button>
         <button className={`tab-btn ${tab === "models" ? "active" : ""}`} onClick={() => setTab("models")}><Cpu size={14} /> {tr(lang, "adminModels")}</button>
         <button className={`tab-btn ${tab === "settings" ? "active" : ""}`} onClick={() => setTab("settings")}><Settings size={14} /> {tr(lang, "adminSettings")}</button>
+        <button className={`tab-btn ${tab === "db" ? "active" : ""}`} onClick={() => setTab("db")}><Shield size={14} /> DB Security &amp; Backups</button>
       </div>
 
       <div className="content-scroll">
@@ -135,10 +141,20 @@ export default function AdminConsole({ lang, user, onToggleLang, onLock, onLogou
                 <div className="muted" style={{ fontSize: 11.5 }}>Protected by PostgreSQL triggers — editing or deleting log entries is forbidden (FR-13.2).</div>
               </div>
               <div className="row-flex">
+                <button className="btn-gold btn-sm" onClick={async () => {
+                  const r = await apiFetch("/api/admin/audit-log/verify-chain");
+                  setChainRes(r);
+                  setMsg(r.valid ? `Audit hash chain VERIFIED (${r.chained_rows_verified} chained rows intact).` : `WARNING: Hash chain broken!`);
+                }}>Verify Hash Chain</button>
                 <button className="btn-secondary btn-sm" onClick={() => downloadWithAuth("/api/admin/audit-log/export?fmt=csv", "audit_log.csv")}><Download size={12} /> {tr(lang, "exportCsv")}</button>
                 <button className="btn-secondary btn-sm" onClick={() => downloadWithAuth("/api/admin/audit-log/export?fmt=json", "audit_log.json")}><Download size={12} /> {tr(lang, "exportJson")}</button>
               </div>
             </div>
+            {chainRes && (
+              <div className={`alert ${chainRes.valid ? "alert-ok" : "alert-err"}`}>
+                <strong>Chain Integrity: {chainRes.valid ? "VALID" : "BROKEN"}</strong> — Verified {chainRes.chained_rows_verified} chained rows (legacy pre-chain: {chainRes.legacy_pre_chain_rows}). Latest SHA-256: <span className="mono">{chainRes.latest_hash.slice(0, 18)}…</span>
+              </div>
+            )}
             <div style={{ overflowX: "auto" }}>
               <table>
                 <thead><tr><th>Time</th><th>User</th><th>Computer</th><th>Action</th><th>Case</th><th>Source Ref</th><th>Model Ver</th></tr></thead>
@@ -290,6 +306,51 @@ export default function AdminConsole({ lang, user, onToggleLang, onLock, onLogou
               }}>{tr(lang, "save")}</button>
             </div>
           </div>
+        )}
+
+        {tab === "db" && dbHealth && (
+          <>
+            <div className="card">
+              <div className="space-between" style={{ marginBottom: 10 }}>
+                <strong>PostgreSQL Security &amp; Health</strong>
+                <button className="btn-gold btn-sm" onClick={async () => {
+                  try {
+                    const r = await apiFetch("/api/admin/db-backup", { method: "POST" });
+                    setMsg(`Encrypted backup saved: ${r.file_name} (SHA-256: ${r.sha256.slice(0, 16)}…)`);
+                    refresh();
+                  } catch (e: any) { setMsg(e.message); }
+                }}>Create Encrypted Backup</button>
+              </div>
+              <div className="grid-3" style={{ marginBottom: 12 }}>
+                <div className="stat-card"><div className="stat-label">Engine</div><div style={{ fontWeight: 600 }}>{dbHealth.postgres_version}</div></div>
+                <div className="stat-card"><div className="stat-label">Database Size</div><div className="stat-val">{dbHealth.database_size}</div></div>
+                <div className="stat-card"><div className="stat-label">Audit Triggers Active</div><div className="stat-val" style={{ color: "#86efac" }}>{dbHealth.audit_triggers_active}</div></div>
+              </div>
+              <div className="muted" style={{ fontSize: 12, marginBottom: 10 }}>Encryption: {dbHealth.encryption_at_rest}</div>
+              <table>
+                <thead><tr><th>Table</th><th>Row Count</th></tr></thead>
+                <tbody>
+                  {Object.entries(dbHealth.table_counts || {}).map(([k, v]: any) => (
+                    <tr key={k}><td className="mono">{k}</td><td>{v}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="card">
+              <strong>Encrypted Local Backups (.sql.enc)</strong>
+              <table>
+                <thead><tr><th>Backup File</th><th>Size (KB)</th></tr></thead>
+                <tbody>
+                  {(dbHealth.encrypted_backups || []).length === 0 && (
+                    <tr><td colSpan={2} className="muted">No encrypted backups created yet. Click "Create Encrypted Backup" above.</td></tr>
+                  )}
+                  {(dbHealth.encrypted_backups || []).map((b: any) => (
+                    <tr key={b.name}><td className="mono">{b.name}</td><td>{b.size_kb} KB</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </div>

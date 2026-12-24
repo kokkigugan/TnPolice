@@ -18,7 +18,7 @@ from fastapi.staticfiles import StaticFiles
 
 from backend.config import BASE_DIR, DEFAULT_MODEL_NAME, OLLAMA_BASE_URL
 from backend.db import init_db
-from backend.routers import admin, auth, cases, chat, documents
+from backend.routers import admin, auth, cases, chat, documents, investigate
 
 # Silence verbose request/access payload logs so no case data leaks to logs outside DB (Section 16)
 logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
@@ -57,6 +57,7 @@ app.include_router(cases.router)
 app.include_router(chat.router)
 app.include_router(documents.router)
 app.include_router(admin.router)
+app.include_router(investigate.router)
 
 
 @app.get("/api/health")

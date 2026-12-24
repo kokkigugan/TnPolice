@@ -252,3 +252,60 @@ def require_admin(user: User = Depends(get_current_user)) -> User:
             detail="Access denied: Administrator role required. (FR-1.3)",
         )
     return user
+
+
+# ---------------------------------------------------------------------------
+# Case-Team RBAC (strict team-level confidentiality + handover support)
+# Roles: LEAD_IO | CO_IO | SUPERVISOR_READ_ONLY
+# ---------------------------------------------------------------------------
+
+def check_case_access(
+    db: Session,
+    case_id: int,
+    user: User,
+    *,
+    require_write: bool = False,
+    require_lead: bool = False,
+):
+    """Return (case, team_role) if user is an authorized member of the case team."""
+    from backend.models import Case, CaseMember
+
+    case = db.query(Case).filter(Case.id == case_id).first()
+    if not case:
+        raise HTTPException(status_code=404, detail="Case not found.")
+
+    member = (
+        db.query(CaseMember)
+        .filter(CaseMember.case_id == case.id, CaseMember.user_id == user.id)
+        .first()
+    )
+    if member:
+        team_role = member.team_role
+    elif case.owner_user_id == user.id:
+        team_role = "LEAD_IO"
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: You are not assigned to this case team.",
+        )
+
+    if require_lead and team_role != "LEAD_IO":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only the Lead IO may manage case team members or handovers.",
+        )
+    if require_write and team_role == "SUPERVISOR_READ_ONLY":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Supervisor role is read-only on this case.",
+        )
+    return case, team_role
+
+
+def get_accessible_case_ids(db: Session, user: User) -> list[int]:
+    """Return all case IDs the user is authorized to access (owner or team member)."""
+    from backend.models import Case, CaseMember
+
+    owned = [r[0] for r in db.query(Case.id).filter(Case.owner_user_id == user.id).all()]
+    member_ids = [r[0] for r in db.query(CaseMember.case_id).filter(CaseMember.user_id == user.id).all()]
+    return sorted(set(owned) | set(member_ids))

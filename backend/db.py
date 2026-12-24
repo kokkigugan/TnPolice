@@ -149,7 +149,46 @@ def compute_local_model_sha256(model_name: str) -> str:
     return h.hexdigest()
 
 
+def _apply_safe_migrations() -> None:
+    """Idempotent column migrations for existing local PostgreSQL databases."""
+    stmts = [
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_enabled BOOLEAN NOT NULL DEFAULT FALSE",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_secret_enc TEXT",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS failed_login_attempts INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS locked_until TIMESTAMPTZ",
+        "ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS prev_hash VARCHAR(64) NOT NULL DEFAULT '0000000000000000000000000000000000000000000000000000000000000000'",
+        "ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS row_hash VARCHAR(64) NOT NULL DEFAULT ''",
+    ]
+    with engine.begin() as conn:
+        for sql in stmts:
+            conn.execute(text(sql))
+
+
+def _backfill_case_members() -> None:
+    from backend.models import Case, CaseMember
+    db = SessionLocal()
+    try:
+        cases = db.query(Case).all()
+        for c in cases:
+            exists = db.query(CaseMember).filter(
+                CaseMember.case_id == c.id,
+                CaseMember.user_id == c.owner_user_id,
+            ).first()
+            if not exists:
+                db.add(CaseMember(
+                    case_id=c.id,
+                    user_id=c.owner_user_id,
+                    team_role="LEAD_IO",
+                    added_by_user_id=c.owner_user_id,
+                ))
+        db.commit()
+    finally:
+        db.close()
+
+
 def init_db() -> None:
     Base.metadata.create_all(bind=engine)
+    _apply_safe_migrations()
     _install_audit_append_only_trigger()
     _seed_defaults()
+    _backfill_case_members()

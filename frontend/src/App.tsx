@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ShieldCheck, Folder, MessageSquare, BarChart3, FileText, Plus, Lock, LogOut, WifiOff } from "lucide-react";
+import { ShieldCheck, Folder, MessageSquare, BarChart3, FileText, Plus, Lock, LogOut, WifiOff, Bot, Network, Clock, Users } from "lucide-react";
 import { apiFetch, getToken, setOnLockedHandler, setToken } from "./api";
 import { Lang, tr } from "./i18n";
 import { CaseItem, UserInfo } from "./types";
@@ -9,6 +9,10 @@ import ChatTab from "./components/ChatTab";
 import AnalysisTab from "./components/AnalysisTab";
 import DocumentsTab from "./components/DocumentsTab";
 import AdminConsole from "./components/AdminConsole";
+import AgenticTab from "./components/AgenticTab";
+import GraphTab from "./components/GraphTab";
+import TimelineTab from "./components/TimelineTab";
+import TeamSecurityTab from "./components/TeamSecurityTab";
 
 export default function App() {
   const [lang, setLang] = useState<Lang>("en");
@@ -20,12 +24,14 @@ export default function App() {
   // Login state
   const [loginUser, setLoginUser] = useState("");
   const [loginPass, setLoginPass] = useState("");
+  const [loginTotp, setLoginTotp] = useState("");
+  const [needTotp, setNeedTotp] = useState(false);
   const [loginErr, setLoginErr] = useState("");
 
   // IO workspace state
   const [cases, setCases] = useState<CaseItem[]>([]);
   const [activeCaseId, setActiveCaseId] = useState<number | null>(null);
-  const [tab, setTab] = useState<"inventory" | "chat" | "analysis" | "documents">("inventory");
+  const [tab, setTab] = useState<"inventory" | "agentic" | "graph" | "timeline" | "chat" | "analysis" | "documents" | "team">("inventory");
   const [preselectDocType, setPreselectDocType] = useState<string | undefined>(undefined);
   const [showNewCase, setShowNewCase] = useState(false);
   const [nc, setNc] = useState({ crime_number: "", incident_date: "", station: "", district: "", description: "" });
@@ -88,17 +94,26 @@ export default function App() {
     e.preventDefault();
     setLoginErr("");
     try {
+      const payload: any = { username: loginUser, password: loginPass };
+      if (needTotp || loginTotp.trim()) payload.totp_code = loginTotp.trim();
       const res = await apiFetch("/api/auth/login", {
         method: "POST",
-        body: JSON.stringify({ username: loginUser, password: loginPass }),
+        body: JSON.stringify(payload),
       });
       setToken(res.token);
       setUser(res.user);
       setLocked(false);
+      setNeedTotp(false);
+      setLoginTotp("");
       setTimeoutMin(res.inactivity_timeout_minutes || 30);
       setLoginPass("");
     } catch (ex: any) {
-      setLoginErr(ex.message || "Login failed");
+      if (ex.message === "2FA_REQUIRED") {
+        setNeedTotp(true);
+        setLoginErr("Enter the 6-digit code from your offline authenticator app.");
+      } else {
+        setLoginErr(ex.message || "Login failed");
+      }
     }
   }
 
@@ -157,10 +172,16 @@ export default function App() {
               <label className="muted" style={{ fontSize: 12 }}>{tr(lang, "username")}</label>
               <input value={loginUser} onChange={(e) => setLoginUser(e.target.value)} autoFocus required style={{ marginTop: 4 }} />
             </div>
-            <div style={{ marginBottom: 16 }}>
+            <div style={{ marginBottom: needTotp ? 10 : 16 }}>
               <label className="muted" style={{ fontSize: 12 }}>{tr(lang, "password")}</label>
               <input type="password" value={loginPass} onChange={(e) => setLoginPass(e.target.value)} required style={{ marginTop: 4 }} />
             </div>
+            {needTotp && (
+              <div style={{ marginBottom: 16 }}>
+                <label className="muted" style={{ fontSize: 12 }}>6-Digit Offline 2FA Code (TOTP)</label>
+                <input value={loginTotp} onChange={(e) => setLoginTotp(e.target.value)} placeholder="123456" autoFocus required style={{ marginTop: 4 }} />
+              </div>
+            )}
             <button type="submit" className="btn-primary" style={{ width: "100%", justifyContent: "center", padding: 10 }}>
               {tr(lang, "signIn")}
             </button>
@@ -260,9 +281,18 @@ export default function App() {
 
         {activeCase && (
           <>
-            <div className="tabs">
+            <div className="tabs" style={{ overflowX: "auto" }}>
               <button className={`tab-btn ${tab === "inventory" ? "active" : ""}`} onClick={() => setTab("inventory")}>
                 <Folder size={14} /> {tr(lang, "tabInventory")}
+              </button>
+              <button className={`tab-btn ${tab === "agentic" ? "active" : ""}`} onClick={() => setTab("agentic")}>
+                <Bot size={14} /> Agentic Plan
+              </button>
+              <button className={`tab-btn ${tab === "graph" ? "active" : ""}`} onClick={() => setTab("graph")}>
+                <Network size={14} /> Intel Graph
+              </button>
+              <button className={`tab-btn ${tab === "timeline" ? "active" : ""}`} onClick={() => setTab("timeline")}>
+                <Clock size={14} /> Timeline
               </button>
               <button className={`tab-btn ${tab === "chat" ? "active" : ""}`} onClick={() => setTab("chat")}>
                 <MessageSquare size={14} /> {tr(lang, "tabChat")}
@@ -273,8 +303,14 @@ export default function App() {
               <button className={`tab-btn ${tab === "documents" ? "active" : ""}`} onClick={() => setTab("documents")}>
                 <FileText size={14} /> {tr(lang, "tabDocuments")}
               </button>
+              <button className={`tab-btn ${tab === "team" ? "active" : ""}`} onClick={() => setTab("team")}>
+                <Users size={14} /> Team &amp; 2FA
+              </button>
             </div>
             {tab === "inventory" && <InventoryTab lang={lang} activeCase={activeCase} onCaseUpdated={loadCases} />}
+            {tab === "agentic" && <AgenticTab lang={lang} activeCase={activeCase} />}
+            {tab === "graph" && <GraphTab activeCase={activeCase} />}
+            {tab === "timeline" && <TimelineTab activeCase={activeCase} />}
             {tab === "chat" && (
               <ChatTab
                 lang={lang}
@@ -287,6 +323,13 @@ export default function App() {
             )}
             {tab === "analysis" && <AnalysisTab lang={lang} activeCase={activeCase} />}
             {tab === "documents" && <DocumentsTab lang={lang} activeCase={activeCase} preselectType={preselectDocType} />}
+            {tab === "team" && (
+              <TeamSecurityTab
+                activeCase={activeCase}
+                user={user}
+                onTotpChanged={(en) => setUser({ ...user, totp_enabled: en } as any)}
+              />
+            )}
           </>
         )}
 

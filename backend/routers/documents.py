@@ -20,7 +20,7 @@ from backend.doc_generator import (
     save_uploaded_template,
 )
 from backend.models import Case, DocumentTemplate, GeneratedDocument, User
-from backend.security import require_io
+from backend.security import check_case_access, require_io
 
 router = APIRouter(prefix="/api", tags=["documents"])
 
@@ -39,10 +39,8 @@ class GenerateDocRequest(BaseModel):
     doc_group_key: Optional[str] = None
 
 
-def _owned_case(db: Session, case_id: int, user: User) -> Case:
-    c = db.query(Case).filter(Case.id == case_id, Case.owner_user_id == user.id).first()
-    if not c:
-        raise HTTPException(status_code=404, detail="Case not found.")
+def _owned_case(db: Session, case_id: int, user: User, *, require_write: bool = False) -> Case:
+    c, _ = check_case_access(db, case_id, user, require_write=require_write)
     return c
 
 
@@ -190,7 +188,7 @@ def generate_doc(
     user: User = Depends(require_io),
     db: Session = Depends(get_db),
 ):
-    c = _owned_case(db, case_id, user)
+    c = _owned_case(db, case_id, user, require_write=True)
     tpl = db.query(DocumentTemplate).filter(DocumentTemplate.id == body.template_id).first()
     if not tpl:
         raise HTTPException(status_code=404, detail="Template not found.")

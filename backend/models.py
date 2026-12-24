@@ -37,7 +37,26 @@ class User(Base):
     password_hash = Column(String(255), nullable=False)  # bcrypt (FR-1.4)
     preferred_language = Column(String(10), default="en")  # "en" | "ta"
     is_active = Column(Boolean, default=True, nullable=False)
+    # Offline TOTP 2FA (RFC 6238 — works with zero internet/SMS)
+    totp_enabled = Column(Boolean, default=False, nullable=False)
+    totp_secret_enc = Column(Text, nullable=True)  # Fernet+DPAPI encrypted
+    # Brute-force login lockout
+    failed_login_attempts = Column(Integer, default=0, nullable=False)
+    locked_until = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class CaseMember(Base):
+    """Case-team confidentiality & handover access control (LEAD_IO, CO_IO, SUPERVISOR_READ_ONLY)."""
+    __tablename__ = "case_members"
+    __table_args__ = (UniqueConstraint("case_id", "user_id", name="uq_case_member_user"),)
+
+    id = Column(Integer, primary_key=True)
+    case_id = Column(Integer, ForeignKey("cases.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    team_role = Column(String(32), nullable=False, default="CO_IO")  # LEAD_IO | CO_IO | SUPERVISOR_READ_ONLY
+    added_by_user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    added_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
 
 class UserSession(Base):
@@ -374,7 +393,50 @@ class AuditLog(Base):
     source_file_ref = Column(Text, nullable=True)
     model_version = Column(String(120), nullable=True)
     details_json = Column(JSON, default=dict)
+    # Tamper-evident hash chain (detects even offline DB tampering)
+    prev_hash = Column(String(64), default="0" * 64, nullable=False)
+    row_hash = Column(String(64), default="", nullable=False, index=True)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False, index=True)
+
+
+class InvestigationRun(Base):
+    """Stores an Agentic AI Coordinator run triggered by an officer objective."""
+    __tablename__ = "investigation_runs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    case_id = Column(Integer, ForeignKey("cases.id", ondelete="CASCADE"), nullable=False, index=True)
+    created_by_user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    objective = Column(Text, nullable=False)
+    target_number = Column(String(64), nullable=True)
+    status = Column(String(32), default="COMPLETED", nullable=False)  # RUNNING | COMPLETED | FAILED
+    plan_json = Column(JSON, default=list)
+    trace_json = Column(JSON, default=list)  # Ordered execution trace for each specialized agent
+    consolidated_brief = Column(Text, default="")
+    model_version = Column(String(100), nullable=True)
+    duration_ms = Column(Integer, default=0)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class InvestigationFinding(Base):
+    """Evidence-first finding & next-step verification record with human approval."""
+    __tablename__ = "investigation_findings"
+
+    id = Column(Integer, primary_key=True, index=True)
+    case_id = Column(Integer, ForeignKey("cases.id", ondelete="CASCADE"), nullable=False, index=True)
+    run_id = Column(Integer, ForeignKey("investigation_runs.id", ondelete="CASCADE"), nullable=False, index=True)
+    agent_name = Column(String(80), nullable=False)  # TelecomAgent | FinancialAgent | EvidenceVerificationAgent | CrossCaseLinkAgent | PlannerAgent
+    category = Column(String(40), nullable=False)  # FINDING | GAP | NEXT_STEP | LINK | CONTRADICTION
+    title = Column(String(300), nullable=False)
+    detail = Column(Text, nullable=False)
+    confidence = Column(String(16), default="MEDIUM", nullable=False)  # HIGH | MEDIUM | LOW
+    citations_json = Column(JSON, default=list)
+    supporting_records_json = Column(JSON, default=list)
+    contradictory_or_missing = Column(Text, default="")
+    verification_status = Column(String(24), default="UNVERIFIED", nullable=False)  # UNVERIFIED | VERIFIED | DISPUTED | APPROVED | REJECTED
+    reviewer_note = Column(Text, default="")
+    reviewed_by_user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    reviewed_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
 
 class AnonymisedExport(Base):

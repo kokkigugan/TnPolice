@@ -20,7 +20,7 @@ from backend.audit import log_audit_event
 from backend.db import get_db
 from backend.entities import find_cross_case_links
 from backend.models import Case, ChatMessage, User
-from backend.security import require_io
+from backend.security import check_case_access, require_io
 
 router = APIRouter(prefix="/api/cases/{case_id}", tags=["chat-analysis"])
 
@@ -29,10 +29,8 @@ class ChatRequest(BaseModel):
     message: str
 
 
-def _owned_case(db: Session, case_id: int, user: User) -> Case:
-    c = db.query(Case).filter(Case.id == case_id, Case.owner_user_id == user.id).first()
-    if not c:
-        raise HTTPException(status_code=404, detail="Case not found.")
+def _owned_case(db: Session, case_id: int, user: User, *, require_write: bool = False) -> Case:
+    c, _ = check_case_access(db, case_id, user, require_write=require_write)
     return c
 
 
@@ -75,7 +73,7 @@ def send_chat(
     user: User = Depends(require_io),
     db: Session = Depends(get_db),
 ):
-    c = _owned_case(db, case_id, user)
+    c = _owned_case(db, case_id, user, require_write=True)
     q = (body.message or "").strip()
     if not q:
         raise HTTPException(status_code=400, detail="Message cannot be empty.")

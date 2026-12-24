@@ -20,6 +20,7 @@ from backend.models import (
     BankTransaction,
     CafRecord,
     Case,
+    CaseMember,
     CdrRecord,
     EvidenceFile,
     IngestionJob,
@@ -30,7 +31,7 @@ from backend.models import (
 from backend.ocr_engine import get_ocr_status_info, run_ocr_for_file
 from backend.parsers import run_parse_job
 from backend.scanner import is_excluded_path, scan_folder
-from backend.security import require_io
+from backend.security import check_case_access, get_accessible_case_ids, require_io
 
 router = APIRouter(prefix="/api/cases", tags=["cases"])
 
@@ -65,10 +66,8 @@ class OcrTriggerRequest(BaseModel):
     start_page: int = 1
 
 
-def _get_owned_case(db: Session, case_id: int, user: User) -> Case:
-    case = db.query(Case).filter(Case.id == case_id, Case.owner_user_id == user.id).first()
-    if not case:
-        raise HTTPException(status_code=404, detail="Case not found or access denied.")
+def _get_owned_case(db: Session, case_id: int, user: User, *, require_write: bool = False, require_lead: bool = False) -> Case:
+    case, _ = check_case_access(db, case_id, user, require_write=require_write, require_lead=require_lead)
     return case
 
 
@@ -125,13 +124,25 @@ def _serialize_file(f: EvidenceFile) -> dict:
 
 @router.get("")
 def list_cases(user: User = Depends(require_io), db: Session = Depends(get_db)):
+    accessible = get_accessible_case_ids(db, user)
+    if not accessible:
+        return {"cases": []}
     cases = (
         db.query(Case)
-        .filter(Case.owner_user_id == user.id)
+        .filter(Case.id.in_(accessible))
         .order_by(Case.last_activity_at.desc())
         .all()
     )
-    return {"cases": [_serialize_case(db, c) for c in cases]}
+    role_map = {
+        m.case_id: m.team_role
+        for m in db.query(CaseMember).filter(CaseMember.user_id == user.id, CaseMember.case_id.in_(accessible)).all()
+    }
+    out = []
+    for c in cases:
+        d = _serialize_case(db, c)
+        d["my_team_role"] = role_map.get(c.id, "LEAD_IO" if c.owner_user_id == user.id else "CO_IO")
+        out.append(d)
+    return {"cases": out}
 
 
 @router.post("")
@@ -159,6 +170,13 @@ def create_case(body: CaseCreateRequest, user: User = Depends(require_io), db: S
     db.add(c)
     db.commit()
     db.refresh(c)
+    db.add(CaseMember(
+        case_id=c.id,
+        user_id=user.id,
+        team_role="LEAD_IO",
+        added_by_user_id=user.id,
+    ))
+    db.commit()
     log_audit_event(
         db,
         action="CASE_CREATED",
@@ -188,7 +206,7 @@ def get_case(case_id: int, user: User = Depends(require_io), db: Session = Depen
 
 @router.patch("/{case_id}")
 def update_case(case_id: int, body: CaseUpdateRequest, user: User = Depends(require_io), db: Session = Depends(get_db)):
-    c = _get_owned_case(db, case_id, user)
+    c = _get_owned_case(db, case_id, user, require_write=True)
     if body.status in ("OPEN", "UNDER_REVIEW", "CLOSED"):
         c.status = body.status
     if body.description is not None:
@@ -222,7 +240,7 @@ def assign_folder(
     db: Session = Depends(get_db),
 ):
     """Link exactly ONE manually selected folder to the case (FR-2.2)."""
-    c = _get_owned_case(db, case_id, user)
+    c = _get_owned_case(db, case_id, user, require_write=True)
     raw_path = body.folder_path.strip()
     if not raw_path:
         raise HTTPException(status_code=400, detail="Folder path is required.")
@@ -260,7 +278,7 @@ def assign_folder(
 @router.post("/{case_id}/scan")
 def scan_case_folder(case_id: int, user: User = Depends(require_io), db: Session = Depends(get_db)):
     """Read-only scan & SHA-256 hash on first read — DOES NOT parse files (FR-3.1..3.5, FR-4.1..4.2)."""
-    c = _get_owned_case(db, case_id, user)
+    c = _get_owned_case(db, case_id, user, require_write=True)
     if not c.folder_path:
         raise HTTPException(status_code=400, detail="Assign an evidence folder before scanning.")
 
@@ -357,7 +375,7 @@ def override_record_type(
     db: Session = Depends(get_db),
 ):
     """FR-3.4: Allow IO to correct any record type misclassification."""
-    c = _get_owned_case(db, case_id, user)
+    c = _get_owned_case(db, case_id, user, require_write=True)
     rt = body.record_type.upper()
     if rt not in ("CDR", "IPDR", "CAF", "BANK_STATEMENT", "OTHER"):
         raise HTTPException(status_code=400, detail="Invalid record type.")
@@ -388,7 +406,7 @@ def parse_selected_files(
     db: Session = Depends(get_db),
 ):
     """FR-3.3: Parse ONLY the IO-confirmed subset of files, with full import summary (FR-5.6)."""
-    c = _get_owned_case(db, case_id, user)
+    c = _get_owned_case(db, case_id, user, require_write=True)
     if not body.file_ids:
         raise HTTPException(status_code=400, detail="Select at least one file to parse.")
 
@@ -463,7 +481,7 @@ def trigger_ocr(
     db: Session = Depends(get_db),
 ):
     """Optional Section 6: Run local page-by-page OCR ONLY when triggered by the IO."""
-    c = _get_owned_case(db, case_id, user)
+    c = _get_owned_case(db, case_id, user, require_write=True)
     ef = db.query(EvidenceFile).filter(EvidenceFile.id == body.file_id, EvidenceFile.case_id == c.id).first()
     if not ef:
         raise HTTPException(status_code=404, detail="File not found.")
@@ -520,5 +538,102 @@ def mark_ocr_reviewed(case_id: int, extract_id: int, user: User = Depends(requir
 def get_cross_case_links(case_id: int, user: User = Depends(require_io), db: Session = Depends(get_db)):
     """FR-2.4: Show entities shared across the same IO's cases with citations."""
     c = _get_owned_case(db, case_id, user)
-    links = find_cross_case_links(db, c, user.id, limit=150)
+    links = find_cross_case_links(db, c, c.owner_user_id, limit=150)
     return {"links": links}
+
+
+# ---- Case-Team Members & Handover (Strict team-only confidentiality) ----
+
+class AddTeamMemberRequest(BaseModel):
+    username: str
+    team_role: str = "CO_IO"  # CO_IO | SUPERVISOR_READ_ONLY | LEAD_IO
+
+
+@router.get("/{case_id}/team")
+def list_case_team(case_id: int, user: User = Depends(require_io), db: Session = Depends(get_db)):
+    c, my_role = check_case_access(db, case_id, user)
+    members = db.query(CaseMember).filter(CaseMember.case_id == c.id).all()
+    user_map = {u.id: u for u in db.query(User).filter(User.id.in_([m.user_id for m in members])).all()} if members else {}
+    return {
+        "my_team_role": my_role,
+        "members": [
+            {
+                "id": m.id,
+                "user_id": m.user_id,
+                "username": user_map[m.user_id].username if m.user_id in user_map else "",
+                "full_name": user_map[m.user_id].full_name if m.user_id in user_map else "",
+                "badge_number": user_map[m.user_id].badge_number if m.user_id in user_map else "",
+                "team_role": m.team_role,
+                "added_at": m.added_at.isoformat(),
+            }
+            for m in members
+        ],
+        "available_officers": [
+            {"username": u.username, "full_name": u.full_name, "badge_number": u.badge_number}
+            for u in db.query(User).filter(User.role == "IO", User.is_active == True).order_by(User.username).all()
+        ],
+    }
+
+
+@router.post("/{case_id}/team")
+def add_case_team_member(
+    case_id: int,
+    body: AddTeamMemberRequest,
+    user: User = Depends(require_io),
+    db: Session = Depends(get_db),
+):
+    c = _get_owned_case(db, case_id, user, require_lead=True)
+    role = body.team_role.upper()
+    if role not in ("LEAD_IO", "CO_IO", "SUPERVISOR_READ_ONLY"):
+        raise HTTPException(status_code=400, detail="team_role must be LEAD_IO, CO_IO, or SUPERVISOR_READ_ONLY.")
+    target = db.query(User).filter(User.username == body.username.strip(), User.is_active == True).first()
+    if not target:
+        raise HTTPException(status_code=404, detail="Officer username not found.")
+    if target.role != "IO":
+        raise HTTPException(status_code=400, detail="Administrators cannot be added to investigation case teams (FR-1.3).")
+
+    existing = db.query(CaseMember).filter(CaseMember.case_id == c.id, CaseMember.user_id == target.id).first()
+    if existing:
+        existing.team_role = role
+    else:
+        db.add(CaseMember(case_id=c.id, user_id=target.id, team_role=role, added_by_user_id=user.id))
+    db.commit()
+    log_audit_event(
+        db,
+        action="CASE_TEAM_UPDATED",
+        username=user.username,
+        user_id=user.id,
+        user_role=user.role,
+        case_id=c.id,
+        case_number=c.crime_number,
+        details={"member_username": target.username, "team_role": role},
+    )
+    return {"ok": True, "username": target.username, "team_role": role}
+
+
+@router.delete("/{case_id}/team/{member_user_id}")
+def remove_case_team_member(
+    case_id: int,
+    member_user_id: int,
+    user: User = Depends(require_io),
+    db: Session = Depends(get_db),
+):
+    c = _get_owned_case(db, case_id, user, require_lead=True)
+    if member_user_id == user.id:
+        raise HTTPException(status_code=400, detail="Lead IO cannot remove themselves without transferring lead first.")
+    m = db.query(CaseMember).filter(CaseMember.case_id == c.id, CaseMember.user_id == member_user_id).first()
+    if not m:
+        raise HTTPException(status_code=404, detail="Team member not found.")
+    db.delete(m)
+    db.commit()
+    log_audit_event(
+        db,
+        action="CASE_TEAM_MEMBER_REMOVED",
+        username=user.username,
+        user_id=user.id,
+        user_role=user.role,
+        case_id=c.id,
+        case_number=c.crime_number,
+        details={"removed_user_id": member_user_id},
+    )
+    return {"ok": True}

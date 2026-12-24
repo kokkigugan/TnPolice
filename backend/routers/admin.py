@@ -20,9 +20,9 @@ from sqlalchemy.orm import Session
 
 from backend.ai_guardrails import validate_local_model_name
 from backend.anonymiser import build_anonymised_case_payload, export_anonymised_case
-from backend.audit import log_audit_event
-from backend.config import MIN_HARDWARE_SPEC
-from backend.db import compute_local_model_sha256, get_db
+from backend.audit import log_audit_event, verify_audit_chain
+from backend.config import APP_DATA_DIR, MIN_HARDWARE_SPEC
+from backend.db import compute_local_model_sha256, engine, get_db
 from backend.models import AnonymisedExport, AppSetting, AuditLog, Case, ModelRegistry, User
 from backend.security import hash_password, require_admin
 
@@ -415,3 +415,67 @@ def update_settings(body: SettingsUpdateRequest, admin: User = Depends(require_a
         details=updates,
     )
     return {"settings": updates}
+
+
+# ---- Tamper-Evident Audit Chain Verification & DB Maintenance ----
+
+@router.get("/audit-log/verify-chain")
+def check_audit_chain(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Mathematically verify SHA-256 hash chain across audit_log rows."""
+    res = verify_audit_chain(db)
+    log_audit_event(
+        db,
+        action="AUDIT_CHAIN_VERIFIED",
+        username=admin.username,
+        user_id=admin.id,
+        user_role=admin.role,
+        details={"valid": res["valid"], "chained_rows": res["chained_rows_verified"]},
+    )
+    return res
+
+
+@router.get("/db-health")
+def get_db_health(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Report PostgreSQL security & maintenance metrics (no case payloads)."""
+    from sqlalchemy import text
+    with engine.connect() as conn:
+        pg_ver = conn.execute(text("SELECT version()")).scalar() or ""
+        db_size = conn.execute(text("SELECT pg_size_pretty(pg_database_size(current_database()))")).scalar() or ""
+        triggers = conn.execute(text("SELECT count(*) FROM information_schema.triggers WHERE event_object_table = 'audit_log'")).scalar() or 0
+        counts = {}
+        for tbl in ("users", "cases", "evidence_files", "cdr_records", "ipdr_records", "caf_records", "bank_transactions", "audit_log", "investigation_runs", "investigation_findings"):
+            try:
+                counts[tbl] = conn.execute(text(f"SELECT count(*) FROM {tbl}")).scalar() or 0
+            except Exception:
+                counts[tbl] = 0
+    backup_dir = APP_DATA_DIR / "db_backups"
+    backups = sorted(
+        [{"name": p.name, "size_kb": round(p.stat().st_size / 1024, 1)} for p in backup_dir.glob("*.enc")],
+        key=lambda x: x["name"],
+        reverse=True,
+    ) if backup_dir.exists() else []
+    return {
+        "postgres_version": pg_ver.split(",")[0],
+        "database_size": db_size,
+        "audit_triggers_active": int(triggers),
+        "table_counts": counts,
+        "encrypted_backups": backups[:10],
+        "encryption_at_rest": "Fernet AES-128-CBC + HMAC-SHA256 (DPAPI-protected local key)",
+    }
+
+
+@router.post("/db-backup")
+def create_encrypted_backup(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Create an encrypted local PostgreSQL backup (.enc) and SHA-256 manifest."""
+    from scripts.db_maintenance import run_encrypted_backup
+    res = run_encrypted_backup()
+    log_audit_event(
+        db,
+        action="DB_ENCRYPTED_BACKUP_CREATED",
+        username=admin.username,
+        user_id=admin.id,
+        user_role=admin.role,
+        source_file_ref=res.get("file_name", ""),
+        details={"sha256": res.get("sha256", ""), "size_bytes": res.get("size_bytes", 0)},
+    )
+    return res
